@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Programming Exam Trainer</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--soft:#1f2937;--text:#e5e7eb;--muted:#94a3b8;--accent:#38bdf8;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b;--white:#fff;}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Tahoma,sans-serif;background:linear-gradient(135deg,#0f172a,#111827);color:var(--text);min-height:100vh}
+    .container{max-width:1100px;margin:auto;padding:22px}.header{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.brand h1{margin:0;font-size:28px}.brand p{margin:6px 0 0;color:var(--muted)}
+    .panel,.question-card,.result-card{background:rgba(17,24,39,.92);border:1px solid rgba(148,163,184,.22);border-radius:18px;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,.25)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.field label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}.field select,.field input{width:100%;border:1px solid #334155;background:#0b1220;color:var(--text);padding:11px;border-radius:12px;outline:none}
+    button{border:0;border-radius:12px;padding:11px 15px;background:var(--accent);color:#00111d;font-weight:bold;cursor:pointer}button.secondary{background:#334155;color:var(--text)}button.danger{background:var(--bad);color:white}button:disabled{opacity:.45;cursor:not-allowed}
+    .topbar{display:none;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}.pill{background:#0b1220;border:1px solid #334155;border-radius:999px;padding:9px 12px;color:var(--muted)}
+    .question-card h2{font-size:20px;margin:0 0 12px}.meta{color:var(--muted);font-size:13px;margin-bottom:12px}.options{display:grid;gap:10px}.option{border:1px solid #334155;background:#0b1220;border-radius:12px;padding:12px;cursor:pointer}.option:hover{border-color:var(--accent)}.option.selected{border-color:var(--accent);background:#082f49}.option.correct{border-color:var(--good);background:rgba(34,197,94,.15)}.option.wrong{border-color:var(--bad);background:rgba(239,68,68,.15)}
+    textarea{width:100%;min-height:210px;border:1px solid #334155;background:#0b1220;color:var(--text);border-radius:12px;padding:12px;font-family:Consolas,monospace;resize:vertical}.answer-box{display:none;background:#07111f;border:1px solid #334155;border-radius:12px;padding:12px;margin-top:12px;white-space:pre-wrap;color:#dbeafe}
+    
+    
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.progress{height:10px;background:#0b1220;border-radius:20px;overflow:hidden;border:1px solid #334155}.progress span{display:block;height:100%;background:var(--accent);width:0%}.hide{display:none!important}.result-card{text-align:center}.score{font-size:46px;font-weight:800;margin:10px 0}.small{font-size:13px;color:var(--muted)}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}.arabic{direction:rtl;text-align:right}.badge{display:inline-block;background:#172554;color:#bfdbfe;border:1px solid #1d4ed8;border-radius:999px;padding:3px 8px;font-size:12px;margin-left:6px}
+  
+  body {
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.container,
+.exam-box,
+.card {
+  position: relative;
+  z-index: 1;
+}
+  
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand"><h1>Web Programming Exam Trainer</h1><p>HTML & CSS question bank — MCQ, Coding, Practical</p></div>
+      <div class="pill">Made by: <b>Assem Ahmed</b></div>
+    </div>
+
+    <section id="setup" class="panel">
+      <h2>Start Exam</h2>
+      <div class="grid">
+        <div class="field"><label>Exam Type</label><select id="examType"><option value="mcq">MCQ Questions</option><option value="coding">Coding Questions</option><option value="practical">Practical Questions</option><option value="mixed">Mixed Exam</option></select></div>
+        <div class="field"><label>Number of Questions</label><input id="questionCount" type="number" min="1" max="65" value="20"></div>
+        <div class="field"><label>Timer in Minutes</label><input id="minutes" type="number" min="1" value="30"></div>
+        <div class="field"><label>Random Order</label><select id="random"><option value="yes">Yes</option><option value="no">No</option></select></div>
+      </div>
+      <div class="actions"><button onclick="startExam()">Start</button><button class="secondary" onclick="startQuick()">Quick 10 MCQ</button></div>
+      <p class="small arabic">البرنامج بيطلع امتحان تفاعلي من بنك أسئلة الويب: اختيارات، أكواد، وأسئلة الصور العملية. شغال أوفلاين من نفس الملف.</p>
+    </section>
+
+    <div id="topbar" class="topbar">
+      <div class="pill" id="counter">Question 1/20</div><div class="pill" id="timer">30:00</div><button class="danger" onclick="finishExam()">Finish Exam</button>
+      <div class="progress" style="width:100%"><span id="bar"></span></div>
+    </div>
+
+    <section id="exam" class="question-card hide"></section>
+    <section id="result" class="result-card hide"></section>
+    <div class="footer">Dr. Rania Nashaat • Made by: Assem Ahmed</div>
+  </div>
+<canvas id="bgCanvas"></canvas>
+
+<script>
+const mcq = [
+{q:'What does HTML stand for?',o:['Hyper Text Markup Language','High Text Machine Language','Home Tool Markup Language','Hyperlinks and Text Markup Language'],a:0,e:'HTML means Hyper Text Markup Language.'},
+{q:'Which HTML tag contains the webpage content?',o:['<body>','<head>','<meta>','<title>'],a:0,e:'The visible page content is inside <body>.'},
+{q:'Which tag creates the largest heading?',o:['<h6>','<heading>','<h1>','<head>'],a:2,e:'<h1> is the largest heading.'},
+{q:'Which tag is used for paragraphs?',o:['<text>','<p>','<para>','<body>'],a:1,e:'Paragraphs are written with <p>.'},
+{q:'Which tag inserts a line break?',o:['<break>','<lb>','<br>','<line>'],a:2,e:'<br> makes a line break.'},
+{q:'Which tag creates a horizontal line?',o:['<line>','<hr>','<border>','<br>'],a:1,e:'<hr> creates a horizontal rule.'},
+{q:'Which tag makes text bold?',o:['<b>','<i>','<stronger>','<mark>'],a:0,e:'<b> displays bold text.'},
+{q:'Which tag makes text italic?',o:['<italic>','<i>','<style>','<small>'],a:1,e:'<i> displays italic text.'},
+{q:'Which tag highlights text?',o:['<highlight>','<mark>','<light>','<bg>'],a:1,e:'<mark> highlights text.'},
+{q:'Which tag creates superscript text?',o:['<sup>','<sub>','<super>','<top>'],a:0,e:'<sup> creates superscript.'},
+{q:'Which tag creates subscript text?',o:['<sup>','<sub>','<small>','<low>'],a:1,e:'<sub> creates subscript.'},
+{q:'Which tag creates unordered lists?',o:['<ol>','<ul>','<li>','<list>'],a:1,e:'<ul> is unordered list.'},
+{q:'Which tag creates ordered lists?',o:['<ol>','<ul>','<li>','<order>'],a:0,e:'<ol> is ordered list.'},
+{q:'Which tag represents a list item?',o:['<li>','<ul>','<ol>','<item>'],a:0,e:'<li> means list item.'},
+{q:'Which HTML tag creates hyperlinks?',o:['<link>','<a>','<href>','<url>'],a:1,e:'Links are created with <a>.'},
+{q:'Which attribute stores the hyperlink address?',o:['src','href','alt','target'],a:1,e:'href stores the link address.'},
+{q:'Which target value opens links in a new tab?',o:['_self','_blank','_top','_newtab'],a:1,e:'target="_blank" opens a new tab.'},
+{q:'Which tag displays images?',o:['<image>','<img>','<picture>','<src>'],a:1,e:'<img> displays an image.'},
+{q:'Which attribute specifies the image source?',o:['href','src','link','alt'],a:1,e:'src is the image source.'},
+{q:'Which attribute shows alternate text for images?',o:['alt','title','name','caption'],a:0,e:'alt is alternate text.'},
+{q:'Which HTML tag creates tables?',o:['<table>','<tr>','<td>','<th>'],a:0,e:'<table> creates a table.'},
+{q:'Which tag creates a table row?',o:['<row>','<tr>','<td>','<th>'],a:1,e:'<tr> means table row.'},
+{q:'Which tag creates table data cells?',o:['<td>','<tr>','<table>','<th>'],a:0,e:'<td> means table data cell.'},
+{q:'Which tag creates table headings?',o:['<head>','<td>','<th>','<caption>'],a:2,e:'<th> is a table heading cell.'},
+{q:'Which tag adds a table caption?',o:['<title>','<caption>','<label>','<header>'],a:1,e:'<caption> adds table caption.'},
+{q:'Which HTML tag creates forms?',o:['<input>','<form>','<fieldset>','<label>'],a:1,e:'<form> creates forms.'},
+{q:'Which attribute specifies where form data is sent?',o:['method','action','target','src'],a:1,e:'action specifies where data is sent.'},
+{q:'Which form method sends data securely?',o:['GET','POST','SEND','INPUT'],a:1,e:'POST sends data in the request body.'},
+{q:'Which input type creates radio buttons?',o:['checkbox','radio','button','submit'],a:1,e:'type="radio" creates radio buttons.'},
+{q:'Which input type creates a submit button?',o:['submit','send','button','post'],a:0,e:'type="submit" creates submit button.'},
+{q:'Which tag creates dropdown lists?',o:['<list>','<select>','<dropdown>','<option>'],a:1,e:'<select> creates dropdown.'},
+{q:'Which tag creates dropdown options?',o:['<item>','<li>','<option>','<select>'],a:2,e:'<option> creates choices.'},
+{q:'What does CSS stand for?',o:['Computer Style Sheets','Creative Style Sheets','Cascading Style Sheets','Colorful Style Sheets'],a:2,e:'CSS means Cascading Style Sheets.'},
+{q:'Which CSS property changes text color?',o:['font-color','text-color','color','background'],a:2,e:'color changes text color.'},
+{q:'Which CSS property changes background color?',o:['bgcolor','background-color','back-color','color-bg'],a:1,e:'background-color changes background.'},
+{q:'Which CSS property changes font size?',o:['font-size','text-size','size','font-style'],a:0,e:'font-size changes size.'},
+{q:'Which CSS property centers text horizontally?',o:['align:center','text-align:center','font-align:center','center-text'],a:1,e:'text-align:center centers text.'},
+{q:'Which CSS property underlines text?',o:['underline','text-decoration','font-style','line-text'],a:1,e:'text-decoration controls underline.'},
+{q:'Which CSS selector targets all paragraph tags?',o:['#p','.p','p','*p'],a:2,e:'p selects all paragraph tags.'},
+{q:"Which selector targets elements with id='main'?",o:['.main','main','#main','*main'],a:2,e:'#main selects id="main".'},
+{q:"Which selector targets elements with class='box'?",o:['#box','.box','box','*box'],a:1,e:'.box selects class="box".'},
+{q:'Where is Internal CSS written?',o:['Inside body','Inside style tag in head','Inside external file','Inside form'],a:1,e:'Internal CSS is inside <style> in <head>.'},
+{q:'Which tag links external CSS files?',o:['<style>','<css>','<script>','<link>'],a:3,e:'<link> connects external CSS.'},
+{q:'Which CSS property adds space outside borders?',o:['padding','margin','border','spacing'],a:1,e:'margin is outside border.'},
+{q:'Which CSS property adds space inside borders?',o:['margin','padding','spacing','content'],a:1,e:'padding is inside border.'},
+{q:'Which CSS property controls border style?',o:['border-type','border-style','line-style','border-format'],a:1,e:'border-style controls style.'},
+{q:'Which CSS property controls element width?',o:['height','width','size','length'],a:1,e:'width controls width.'},
+{q:'Which CSS property controls element height?',o:['height','width','size','length'],a:0,e:'height controls height.'},
+{q:'Which CSS property combines border width, style, and color?',o:['border-all','border','outline','box-border'],a:1,e:'border is shorthand.'},
+{q:'What is the correct Box Model order from inside to outside?',o:['content-padding-border-margin','margin-border-padding-content','padding-content-margin-border','border-padding-content-margin'],a:0,e:'Inside to outside: content, padding, border, margin.'}
+];
+const coding = [
+{q:'Write HTML code to create a webpage containing a heading and paragraph.',answer:'<!DOCTYPE html>\n<html>\n<head><title>Page</title></head>\n<body>\n  <h1>My Heading</h1>\n  <p>This is a paragraph.</p>\n</body>\n</html>'},
+{q:'Write HTML code to create an ordered list with 5 items.',answer:'<ol>\n  <li>Item 1</li>\n  <li>Item 2</li>\n  <li>Item 3</li>\n  <li>Item 4</li>\n  <li>Item 5</li>\n</ol>'},
+{q:'Write HTML code to create an unordered list with square bullets.',answer:'<ul style="list-style-type: square;">\n  <li>HTML</li>\n  <li>CSS</li>\n  <li>JavaScript</li>\n</ul>'},
+{q:'Write HTML code to create a hyperlink that opens Google in a new tab.',answer:'<a href="https://google.com" target="_blank">Google</a>'},
+{q:'Write HTML code to insert an image with width 300px and height 200px.',answer:'<img src="image.jpg" alt="My Image" width="300" height="200">'},
+{q:'Write HTML code to create a table with 3 rows and 3 columns.',answer:'<table border="1">\n  <tr><td>1</td><td>2</td><td>3</td></tr>\n  <tr><td>4</td><td>5</td><td>6</td></tr>\n  <tr><td>7</td><td>8</td><td>9</td></tr>\n</table>'},
+{q:'Write HTML code to create a student registration form with Name and Email.',answer:'<form>\n  <label>Name:</label>\n  <input type="text" name="name"><br><br>\n  <label>Email:</label>\n  <input type="email" name="email"><br><br>\n  <input type="submit" value="Submit">\n</form>'},
+{q:'Write CSS code to change the page background color to lightblue.',answer:'body {\n  background-color: lightblue;\n}'},
+{q:'Write CSS code to create a red solid border around a paragraph.',answer:'p {\n  border: 2px solid red;\n}'},
+{q:'Write HTML code using Internal CSS inside the head.',answer:'<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    p { color: blue; }\n  </style>\n</head>\n<body>\n  <p>Hello</p>\n</body>\n</html>'}
+];
+const practical = [
+{q:'Create a basketball scores table with a title and visible borders.',answer:'<h2>Basketball Scores from final four</h2>\n<table>\n  <tr><td>Game one</td><td>Michigan 75</td><td>Kentucky 73</td></tr>\n  <tr><td>Game two</td><td>Arizona 68</td><td>Duke 61</td></tr>\n</table>\n<style>\nh2{text-align:center;}\ntable{border-collapse:collapse;margin:auto;}\ntd{border:1px solid black;padding:12px 30px;}\n</style>'},
+{q:'Create Student Registration Form using Name, Email, Gender radio buttons, and Submit button.',answer:'<h2>Student Registration Form</h2>\n<form>\n  Name: <input type="text"><br><br>\n  Email: <input type="email"><br><br>\n  Gender: <input type="radio" name="gender"> Male\n  <input type="radio" name="gender"> Female<br><br>\n  <input type="submit" value="Submit">\n</form>'},
+{q:'Create Programming Courses page using one unordered list and one ordered list.',answer:'<h2>Programming Courses</h2>\n<div style="display:flex;gap:100px;justify-content:center;">\n  <div>\n    <h3>Frontend</h3>\n    <ul><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>\n  </div>\n  <div>\n    <h3>Steps</h3>\n    <ol><li>Create file</li><li>Add tags</li><li>Run page</li></ol>\n  </div>\n</div>'},
+{q:'Create CSS Box Model card with green border, gray background, margin, and padding.',answer:'<div class="card">\n  <h2>CSS Box Model</h2>\n  <p>margin 20px - padding 30px</p>\n</div>\n<style>\n.card{\n  background: lightgray;\n  border: 8px solid green;\n  margin: 20px auto;\n  padding: 30px;\n  width: 260px;\n  text-align: center;\n}\n</style>'},
+{q:'Create a horizontal navigation bar. On hover links become red and underlined.',answer:'<nav>\n  <a href="#">Home</a>\n  <a href="#">About</a>\n  <a href="#">Courses</a>\n  <a href="#">Contact</a>\n</nav>\n<h1>Welcome to My Website</h1>\n<p>Hover links should become red and underlined.</p>\n<style>\nnav{background:#111;text-align:center;padding:15px;}\nnav a{color:white;text-decoration:none;margin:0 25px;font-weight:bold;}\nnav a:hover{color:red;text-decoration:underline;}\n</style>'}
+];
+let questions=[],index=0,answers=[],timerInt=null,remaining=0;
+function shuffle(arr){return [...arr].sort(()=>Math.random()-0.5)}
+function getPool(type){if(type==='mcq')return mcq.map(x=>({...x,type:'mcq'})); if(type==='coding')return coding.map(x=>({...x,type:'coding'})); if(type==='practical')return practical.map(x=>({...x,type:'practical'})); return [...mcq.map(x=>({...x,type:'mcq'})),...coding.map(x=>({...x,type:'coding'})),...practical.map(x=>({...x,type:'practical'}))];}
+function startQuick(){document.getElementById('examType').value='mcq';document.getElementById('questionCount').value=10;document.getElementById('minutes').value=10;startExam();}
+function startExam(){let type=document.getElementById('examType').value;let count=parseInt(document.getElementById('questionCount').value);let pool=getPool(type);if(document.getElementById('random').value==='yes')pool=shuffle(pool);questions=pool.slice(0,Math.min(count,pool.length));answers=Array(questions.length).fill(null);index=0;remaining=parseInt(document.getElementById('minutes').value)*60;document.getElementById('setup').classList.add('hide');document.getElementById('result').classList.add('hide');document.getElementById('exam').classList.remove('hide');document.getElementById('topbar').style.display='flex';clearInterval(timerInt);timerInt=setInterval(tick,1000);render();}
+function tick(){remaining--;let m=Math.floor(remaining/60),s=remaining%60;document.getElementById('timer').textContent=`${m}:${String(s).padStart(2,'0')}`;if(remaining<=0)finishExam();}
+function render(){let q=questions[index];document.getElementById('counter').textContent=`Question ${index+1}/${questions.length}`;document.getElementById('bar').style.width=`${((index+1)/questions.length)*100}%`;let html=`<div class="meta"><span class="badge">${q.type.toUpperCase()}</span></div><h2>${q.q.replaceAll('<','&lt;').replaceAll('>','&gt;')}</h2>`;
+if(q.type==='mcq'){html+=`<div class="options">`+q.o.map((op,i)=>`<div class="option ${answers[index]===i?'selected':''}" onclick="selectOption(${i})">${String.fromCharCode(65+i)}) ${op.replaceAll('<','&lt;').replaceAll('>','&gt;')}</div>`).join('')+`</div><div id="explain" class="answer-box"></div>`}
+else{html+=`<textarea placeholder="Write your code answer here...">${answers[index]||''}</textarea><div id="model" class="answer-box"></div>`}
+html+=`<div class="actions"><button class="secondary" onclick="prev()" ${index===0?'disabled':''}>Previous</button><button onclick="next()">${index===questions.length-1?'Finish':'Next'}</button><button class="secondary" onclick="showAnswer()">Show Answer</button></div>`;document.getElementById('exam').innerHTML=html;let ta=document.querySelector('textarea');if(ta)ta.oninput=()=>answers[index]=ta.value;}
+function selectOption(i){answers[index]=i;render();}
+function showAnswer(){let q=questions[index];if(q.type==='mcq'){let box=document.getElementById('explain');box.style.display='block';box.textContent=`Correct answer: ${String.fromCharCode(65+q.a)}\n${q.e}`;document.querySelectorAll('.option').forEach((el,i)=>{if(i===q.a)el.classList.add('correct'); if(answers[index]===i && i!==q.a)el.classList.add('wrong');});}else{let box=document.getElementById('model');box.style.display='block';box.textContent=q.answer;}}
+function prev(){if(index>0){index--;render();}}
+function next(){if(index===questions.length-1)finishExam();else{index++;render();}}
+function finishExam(){clearInterval(timerInt);let totalMcq=questions.filter(q=>q.type==='mcq').length;let correct=questions.reduce((sum,q,i)=>sum+(q.type==='mcq'&&answers[i]===q.a?1:0),0);let percent=totalMcq?Math.round(correct/totalMcq*100):0;document.getElementById('exam').classList.add('hide');document.getElementById('topbar').style.display='none';document.getElementById('result').classList.remove('hide');document.getElementById('result').innerHTML=`<h2>Exam Finished</h2><div class="score">${totalMcq?percent+'%':'Practice Done'}</div><p>MCQ Score: ${correct} / ${totalMcq}</p><p class="small">Coding and Practical questions are self-check using Show Answer.</p><div class="actions" style="justify-content:center"><button onclick="location.reload()">New Exam</button><button class="secondary" onclick="review()">Review Answers</button></div>`;}
+function review(){document.getElementById('result').innerHTML='<h2>Review</h2>'+questions.map((q,i)=>`<div style="text-align:left;border-top:1px solid #334155;padding:12px"><b>${i+1}) ${q.q.replaceAll('<','&lt;').replaceAll('>','&gt;')}</b><br>${q.type==='mcq'?`Your answer: ${answers[i]!==null?String.fromCharCode(65+answers[i]):'Not answered'}<br>Correct: ${String.fromCharCode(65+q.a)} - ${q.o[q.a].replaceAll('<','&lt;').replaceAll('>','&gt;')}`:`<pre style="white-space:pre-wrap;color:#bfdbfe">Model Answer:\n${q.answer.replaceAll('<','&lt;').replaceAll('>','&gt;')}</pre>`}</div>`).join('')+'<button onclick="location.reload()">Start Again</button>';}
+
+
+ 
+ const canvas = document.getElementById("bgCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.style.position = "fixed";
+canvas.style.top = "0";
+canvas.style.left = "0";
+canvas.style.width = "100%";
+canvas.style.height = "100%";
+canvas.style.zIndex = "-1";
+canvas.style.background = "linear-gradient(135deg, #020617, #0f172a, #111827)";
+
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+for (let i = 0; i < 90; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 2 + 1,
+    dx: (Math.random() - 0.5) * 1,
+    dy: (Math.random() - 0.5) * 1
+  });
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  particles.forEach((p, i) => {
+    p.x += p.dx;
+    p.y += p.dy;
+
+    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.8)";
+    ctx.fill();
+
+    for (let j = i + 1; j < particles.length; j++) {
+      let p2 = particles[j];
+      let distance = Math.hypot(p.x - p2.x, p.y - p2.y);
+
+      if (distance < 120) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${1 - distance / 120})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  });
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+ 
+
+</script>
+</body>
+</html>
